@@ -2,7 +2,10 @@ name: ModHub-Feed
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 8-18/2 * * 1-5"   # Mo-Fr, alle 2 Stunden (UTC)
+    - cron: "7/15 16-18 * * 1-5"
+      timezone: "Europe/Berlin"
+    - cron: "7 19 * * 1-5"
+      timezone: "Europe/Berlin"
 permissions:
   contents: write
 jobs:
