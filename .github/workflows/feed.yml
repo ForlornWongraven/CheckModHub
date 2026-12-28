@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
       - run: python3 modhub_feed.py
       - run: |
           git config user.name "ForlornWongraven"
