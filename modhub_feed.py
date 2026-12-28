@@ -14,7 +14,7 @@ def fetch(url):
         return r.read().decode("utf-8", "replace")
 
 found = {}
-for page in (0, 1):
+for page in (0, 1, 2):
     for name, mod_id in ENTRY.findall(fetch(LIST.format(page))):
         name = html.unescape(re.sub(r"<[^>]+>", "", name)).strip()
         if name and not any(s in name.upper() for s in SKIP):
