@@ -13,29 +13,53 @@ def fetch(url):
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
-found = {}
-for page in (0, 1, 2):
-    for name, mod_id in ENTRY.findall(fetch(LIST.format(page))):
-        name = html.unescape(re.sub(r"<[^>]+>", "", name)).strip()
-        if name and not any(s in name.upper() for s in SKIP):
-            found.setdefault(mod_id, name)
-if not found:
-    raise SystemExit("Keine Mods gefunden - Seitenaufbau pruefen")
 
-state_file = pathlib.Path("state.json")
-state = json.loads(state_file.read_text()) if state_file.exists() else {"seen": [], "items": []}
-now = formatdate()
-new = [{"id": i, "name": n, "date": now} for i, n in found.items() if i not in state["seen"]]
-items = (new + state["items"])[:200]
-state_file.write_text(json.dumps({"seen": list(found), "items": items}))
+def parse_mods(pages):
+    found = {}
+    for page in pages:
+        for name, mod_id in ENTRY.findall(page):
+            name = html.unescape(re.sub(r"<[^>]+>", "", name)).strip()
+            if name and not any(s in name.upper() for s in SKIP):
+                found.setdefault(mod_id, name)
+    return found
 
-xml = "".join(
-    f"<item><title>{html.escape(x['name'])}</title>"
-    f"<link>{BASE}mod.php?lang=de&amp;country=de&amp;mod_id={x['id']}&amp;title=fs2025</link>"
-    f"<guid isPermaLink=\"false\">{x['id']}-{x['date']}</guid>"
-    f"<pubDate>{x['date']}</pubDate></item>" for x in items)
-pathlib.Path("feed.xml").write_text(
-    '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
-    f"<title>FS25 ModHub Crossplay</title><link>{BASE}mods.php</link>"
-    f"<description>Neue Crossplay-Mods</description>{xml}</channel></rss>", encoding="utf-8")
-print(f"{len(found)} Mods gelesen, {len(new)} neu")
+
+def build_feed(items):
+    xml = "".join(
+        f"<item><title>{html.escape(x['name'])}</title>"
+        f"<link>{BASE}mod.php?lang=de&amp;country=de&amp;mod_id={x['id']}&amp;title=fs2025</link>"
+        f"<guid isPermaLink=\"false\">{x['id']}-{x['date']}</guid>"
+        f"<pubDate>{x['date']}</pubDate></item>" for x in items)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+        f"<title>FS25 ModHub Crossplay</title><link>{BASE}mods.php</link>"
+        f"<description>Neue Crossplay-Mods</description>{xml}</channel></rss>"
+    )
+
+
+def update_feed(pages, state_file=pathlib.Path("state.json"),
+                feed_file=pathlib.Path("feed.xml"), now=None):
+    found = parse_mods(pages)
+    if not found:
+        raise SystemExit("Keine Mods gefunden - Seitenaufbau pruefen")
+
+    state_file = pathlib.Path(state_file)
+    feed_file = pathlib.Path(feed_file)
+    state = json.loads(state_file.read_text()) if state_file.exists() else {"seen": [], "items": []}
+    date = now or formatdate()
+    new = [{"id": i, "name": n, "date": date}
+           for i, n in found.items() if i not in state["seen"]]
+    items = (new + state["items"])[:200]
+    state_file.write_text(json.dumps({"seen": list(found), "items": items}))
+    feed_file.write_text(build_feed(items), encoding="utf-8")
+    return len(found), len(new)
+
+
+def main():
+    pages = [fetch(LIST.format(page)) for page in (0, 1, 2)]
+    found_count, new_count = update_feed(pages)
+    print(f"{found_count} Mods gelesen, {new_count} neu")
+
+
+if __name__ == "__main__":
+    main()
