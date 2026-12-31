@@ -1,1 +1,1 @@
-[![ModHub-Feed](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/feed.yml/badge.svg)](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/feed.yml)
+[![ModHub-Feed](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/modhub.yml/badge.svg?branch=main)](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/modhub.yml)
