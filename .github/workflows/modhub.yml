@@ -2,16 +2,19 @@ name: ModHub-Feed
 on:
   workflow_dispatch:
   schedule:
-    - cron: "8/30 16-18 * * 1-5"
-      timezone: "Europe/Berlin"
-    - cron: "8 19 * * 1-5"
+    - cron: "17,47 10-18 * * 1-5"   # viele Startversuche
       timezone: "Europe/Berlin"
 
 permissions:
   contents: write
+
+concurrency:
+  group: modhub-feed      # nie zwei Läufe gleichzeitig
+
 jobs:
   feed:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v5
         env:
@@ -20,9 +23,23 @@ jobs:
           GIT_CONFIG_VALUE_0: sha256
         with:
           ref: ${{ github.ref }}
-      - run: python3 modhub_feed.py
-      - run: |
+      - env:
+          TZ: Europe/Berlin
+        run: |
           git config user.name "ForlornWongraven"
           git config user.email "5302836+ForlornWongraven@users.noreply.github.com"
-          git add feed.xml state.json
-          git diff --cached --quiet || (git commit -m "Feed updated" && git push)
+          now() { echo $((10#$(date +%H%M))); }
+          update() {
+            python3 modhub_feed.py || return 0
+            git add feed.xml state.json
+            git diff --cached --quiet && return 0
+            git commit -m "Feed updated" && git pull --rebase && git push
+          }
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then update; exit; fi
+          if [ "$(now)" -lt 1330 ]; then echo "Zu frueh, ein spaeterer Lauf uebernimmt"; exit 0; fi
+          while [ "$(now)" -lt 1600 ]; do sleep 60; done
+          while true; do
+            update || echo "Fehler, naechster Versuch folgt"
+            [ "$(now)" -ge 1910 ] && break
+            sleep 900
+          done
