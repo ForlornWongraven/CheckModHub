@@ -43,3 +43,10 @@ jobs:
             [ "$(now)" -ge 1910 ] && break
             sleep 900
           done
+      - if: always()
+        env:
+          TZ: Europe/Berlin
+        run: |
+          printf '{"schemaVersion":1,"label":"Letzter Lauf","message":"%s","color":"blue"}\n' "$(date '+%d.%m. %H:%M')" > badge.json
+          git add badge.json
+          git diff --cached --quiet || (git commit -m "Badge updated" && git pull --rebase && git push)
