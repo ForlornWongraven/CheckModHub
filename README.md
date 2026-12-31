@@ -1,2 +1,1 @@
 [![ModHub-Feed](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/modhub.yml/badge.svg?branch=main)](https://github.com/ForlornWongraven/CheckModHub/actions/workflows/modhub.yml)
-![Letzter Lauf](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FForlornWongraven%2FCheckModHub%2Factions%2Fworkflows%2Fmodhub.yml%2Fruns%3Fper_page%3D1&query=%24.workflow_runs%5B0%5D.run_started_at&label=Letzter%20Lauf)
