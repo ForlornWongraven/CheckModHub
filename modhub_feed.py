@@ -4,8 +4,8 @@ from email.utils import formatdate
 
 BASE = "https://www.farming-simulator.com/"
 LIST = BASE + "mods.php?lang=en&country=de&title=fs2025&filter=crossplay&page={}"
-# <h4>Name</h4> ... erster Link mit mod_id danach
-ENTRY = re.compile(r"<h4[^>]*>((?:(?!<h4).)*?)</h4>(?:(?!<h[34]).)*?mod_id=(\d+)", re.S)
+# <h4>Name</h4> ... "By: Autor" ... erster Link mit mod_id danach
+ENTRY = re.compile(r"<h4[^>]*>((?:(?!<h4).)*?)</h4>((?:(?!<h[34]).)*?)mod_id=(\d+)", re.S)
 SKIP = ("FEATURED", "FAVOURITE", "RECOMMEND")
 
 def fetch(url):
@@ -14,13 +14,19 @@ def fetch(url):
         return r.read().decode("utf-8", "replace")
 
 
+def clean(text):
+    # entfernt auch ein am Ende abgeschnittenes Tag
+    return " ".join(html.unescape(re.sub(r"<[^>]*>?", " ", text)).split())
+
+
 def parse_mods(pages):
     found = {}
     for page in pages:
-        for name, mod_id in ENTRY.findall(page):
-            name = html.unescape(re.sub(r"<[^>]+>", "", name)).strip()
+        for name, details, mod_id in ENTRY.findall(page):
+            name = clean(name)
             if name and not any(s in name.upper() for s in SKIP):
-                found.setdefault(mod_id, name)
+                author = re.search(r"By:\s*(.+)", clean(details))
+                found.setdefault(mod_id, f"{name} ({author[1]})" if author else name)
     return found
 
 
@@ -50,6 +56,8 @@ def update_feed(pages, state_file=pathlib.Path("state.json"),
     new = [{"id": i, "name": n, "date": date}
            for i, n in found.items() if i not in state["seen"]]
     items = (new + state["items"])[:200]
+    for x in items:  # vorhandene Titel ergaenzen
+        x["name"] = found.get(x["id"], x["name"])
     state_file.write_text(json.dumps({"seen": list(found), "items": items}))
     feed_file.write_text(build_feed(items), encoding="utf-8")
     return len(found), len(new)
